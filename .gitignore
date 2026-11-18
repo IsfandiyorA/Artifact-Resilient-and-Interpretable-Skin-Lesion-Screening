@@ -1,0 +1,16 @@
+.venv/
+venv/
+env/
+
+data/
+*.csv
+
+models/
+*.pth
+*.pt
+
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+gradcam_result.png

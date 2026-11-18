@@ -1,0 +1,9 @@
+torch
+torchvision
+pandas
+opencv-python
+scikit-learn
+pillow
+matplotlib
+pytorch-grad-cam
+streamlit
