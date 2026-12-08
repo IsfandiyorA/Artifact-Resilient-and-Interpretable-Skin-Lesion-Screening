@@ -10,7 +10,7 @@ from src.model import load_calibration, load_trained_model, predict_proba, val_t
 from src.preprocessing import assess_image_quality, preprocess_lesion_image
 
 st.set_page_config(
-    page_title="SkinLesionAI — Автоматический скрининг",
+    page_title="SkinLesionAI — Automated Dermoscopic Screening",
     layout="wide",
 )
 
@@ -29,7 +29,7 @@ def get_trained_model_and_calibration():
 
 
 def is_border_artifact(grayscale_cam: np.ndarray) -> bool:
-    """Проверяет, не сместился ли фокус тепловой карты на самые края кадра."""
+    """Checks whether the heatmap focus has shifted to the outer edges of the frame."""
     h, w = grayscale_cam.shape
     border = int(h * 0.12)
     center_region = grayscale_cam[border : h - border, border : w - border]
@@ -41,7 +41,7 @@ def generate_smart_heatmap(
     input_tensor,
     prob_malignant: float,
 ) -> tuple[np.ndarray, str, str]:
-    """Автоматически выбирает метод XAI и возвращает (heatmap, method_name, explanation)."""
+    """Automatically selects the XAI method and returns (heatmap, method_name, explanation)."""
     target_layers = [model.features[-2]]
 
     if prob_malignant >= DEFAULT_THRESHOLD:
@@ -55,7 +55,7 @@ def generate_smart_heatmap(
             return (
                 heatmap,
                 "LayerCAM (Malignant target)",
-                "Яркие области показывают участки, усилившие оценку риска злокачественности (LayerCAM).",
+                "Highlighted regions indicate features that increased the malignancy risk score (LayerCAM).",
             )
 
     with EigenCAM(model=model, target_layers=target_layers) as cam:
@@ -67,15 +67,15 @@ def generate_smart_heatmap(
     return (
         heatmap,
         "EigenCAM (Class-agnostic fallback)",
-        "Показаны основные визуально значимые структуры снимка (EigenCAM — не привязана к классу; "
-        "используется при низкой оценке риска или краевых артефактах).",
+        "Shows the primary visually salient structures in the image (EigenCAM — class-agnostic map "
+        "used for low-risk predictions or border artifacts).",
     )
 
 
 try:
     model, device, calib = get_trained_model_and_calibration()
 except FileNotFoundError as exc:
-    st.error(f"Не удалось загрузить модель: {exc}")
+    st.error(f"Failed to load model: {exc}")
     st.stop()
 
 DEFAULT_THRESHOLD = float(calib["threshold"])
@@ -85,12 +85,12 @@ USE_COLOR_CONSTANCY = bool(calib.get("use_color_constancy", False))
 
 st.title("SkinLesionAI")
 st.caption(
-    "Загрузите дерматоскопическое фото образования кожи — система автоматически проверит качество снимка, "
-    "очистит его от волос, оценит риск злокачественности (mel/bcc) и покажет зоны внимания модели."
+    "Upload a dermoscopic skin lesion image — the system automatically checks image quality, "
+    "removes hair artifacts, estimates malignancy risk (mel/bcc), and highlights model attention regions."
 )
 
 uploaded_file = st.file_uploader(
-    "Выберите изображение (JPG или PNG)",
+    "Choose an image (JPG or PNG)",
     type=["jpg", "jpeg", "png"],
 )
 
@@ -98,14 +98,14 @@ if uploaded_file is not None:
     try:
         raw_img = ImageOps.exif_transpose(Image.open(uploaded_file)).convert("RGB")
     except (UnidentifiedImageError, OSError):
-        st.error("Не удалось прочитать изображение. Проверьте, что загружен корректный файл JPG или PNG.")
+        st.error("Could not read the image. Please upload a valid JPG or PNG file.")
         st.stop()
 
-    with st.spinner("Анализируем изображение..."):
+    with st.spinner("Analyzing image..."):
         raw_img_np = np.array(raw_img)
         quality = assess_image_quality(raw_img_np)
 
-        # 1. Единая предобработка: обрезка виньетки/квадрат -> адаптивный DullRazor -> Shades of Gray -> 224x224
+        # 1. Unified preprocessing: vignette/square crop -> adaptive DullRazor -> 224x224
         prep = preprocess_lesion_image(
             raw_img_np,
             size=224,
@@ -116,7 +116,7 @@ if uploaded_file is not None:
         processed_img = prep["processed_img"]
         input_tensor = val_transform(processed_img).unsqueeze(0).to(device)
 
-        # 2. Предсказание (4x TTA + Temperature Scaling)
+        # 2. Prediction (4x TTA + Temperature Scaling)
         prob_malignant = predict_proba(
             model=model,
             img_np=processed_img,
@@ -126,7 +126,7 @@ if uploaded_file is not None:
             temperature=TEMPERATURE,
         )
 
-        # 3. Тепловая карта XAI
+        # 3. XAI heatmap
         grayscale_cam, _, cam_caption = generate_smart_heatmap(
             model, input_tensor, prob_malignant
         )
@@ -138,46 +138,49 @@ if uploaded_file is not None:
             image_weight=1.0 - CAM_OPACITY,
         )
 
-    # Предупреждение о качестве снимка (если кадр нечёткий или тёмный)
+    # Image quality warning (if blurry, too dark, or overexposed)
     if not quality["is_good"]:
         st.info(
-            "Внимание к качеству снимка (надёжность оценки может быть снижена): "
+            "Image quality notice (prediction reliability may be reduced): "
             + " ".join(quality["warnings"])
         )
 
-    # --- Вердикт ---
-    st.subheader("Результат анализа")
-    st.progress(min(max(prob_malignant, 0.0), 1.0), text=f"Оценка риска злокачественности (mel/bcc): {prob_malignant:.1%}")
+    # --- Verdict ---
+    st.subheader("Analysis Result")
+    st.progress(
+        min(max(prob_malignant, 0.0), 1.0),
+        text=f"Malignancy risk score (mel/bcc): {prob_malignant:.1%}",
+    )
 
     if prob_malignant >= DEFAULT_THRESHOLD:
         st.error(
-            f"**Повышенный риск злокачественного образования (оценка: {prob_malignant:.1%}, порог {DEFAULT_THRESHOLD:.0%})** — "
-            "выявлены признаки, характерные для меланомы или базальноклеточной карциномы (mel/bcc). "
-            "Рекомендуется очная консультация врача-дерматолога."
+            f"**Elevated Malignancy Risk (score: {prob_malignant:.1%}, threshold {DEFAULT_THRESHOLD:.0%})** — "
+            "features consistent with melanoma or basal cell carcinoma (mel/bcc) were detected. "
+            "An in-person evaluation by a dermatologist is strongly recommended."
         )
     elif prob_malignant >= BORDERLINE_THRESHOLD:
         st.warning(
-            f"**Пограничный / умеренный сигнал (оценка: {prob_malignant:.1%}, порог {DEFAULT_THRESHOLD:.0%})** — "
-            "ниже порога срабатывания, но при изменении формы, цвета или размера образования стоит показать его врачу."
+            f"**Borderline / Moderate Signal (score: {prob_malignant:.1%}, threshold {DEFAULT_THRESHOLD:.0%})** — "
+            "below the high-risk threshold, but if the lesion changes in shape, color, or size, please consult a dermatologist."
         )
     else:
         st.success(
-            f"**Низкий риск (оценка злокачественности: {prob_malignant:.1%}, порог {DEFAULT_THRESHOLD:.0%})** — "
-            "признаков высокого риска не обнаружено. При любых изменениях образования обратитесь к врачу."
+            f"**Low Risk (malignancy score: {prob_malignant:.1%}, threshold {DEFAULT_THRESHOLD:.0%})** — "
+            "no high-risk features detected. Consult a dermatologist if you notice any changes in the lesion."
         )
 
-    # --- Визуализация ---
+    # --- Visualization ---
     col1, col2 = st.columns(2)
     with col1:
-        st.markdown("**Загруженное фото**")
+        st.markdown("**Uploaded Image**")
         st.image(raw_img, use_container_width=True)
     with col2:
-        st.markdown("**Зоны внимания нейросети**")
+        st.markdown("**Model Attention Map**")
         st.image(visualization, use_container_width=True)
         st.caption(cam_caption)
 
 st.markdown("---")
 st.caption(
-    "Дисклеймер: SkinLesionAI — исследовательский инструмент первичного дерматоскопического скрининга. "
-    "Он не заменяет очную консультацию врача-дерматолога и не ставит медицинский диагноз."
+    "Disclaimer: SkinLesionAI is a research tool for preliminary dermoscopic screening. "
+    "It does not replace an in-person consultation with a dermatologist and does not provide a medical diagnosis."
 )

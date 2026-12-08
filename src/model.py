@@ -49,7 +49,7 @@ def load_model(num_classes=2, pretrained=True):
 def load_trained_model(model_path: str, device=None, num_classes: int = 2):
     """Безопасно загружает обученную модель без скачивания ImageNet-весов."""
     if not os.path.exists(model_path):
-        raise FileNotFoundError(f"Файл весов модели не найден: {model_path}")
+        raise FileNotFoundError(f"Model weights file not found: {model_path}")
 
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

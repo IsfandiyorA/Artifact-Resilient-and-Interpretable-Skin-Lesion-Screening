@@ -78,11 +78,11 @@ def assess_image_quality(img_np: np.ndarray, ref_size: int = 512) -> dict:
 
     warnings = []
     if sharpness < 40.0:
-        warnings.append("Снимок размытый — детали текстуры кожи могут быть потеряны.")
+        warnings.append("Image appears blurry — fine skin texture details may be lost.")
     if brightness < 35.0:
-        warnings.append("Снимок слишком тёмный — плохое освещение может исказить оценку.")
+        warnings.append("Image is too dark — poor lighting may affect the assessment.")
     elif brightness > 235.0:
-        warnings.append("Снимок пересвечен — возможна засветка области поражения.")
+        warnings.append("Image is overexposed — glare may obscure the lesion area.")
 
     return {
         "sharpness": sharpness,
