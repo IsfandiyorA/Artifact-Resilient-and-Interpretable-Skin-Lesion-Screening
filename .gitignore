@@ -11,6 +11,8 @@ models/
 
 __pycache__/
 *.pyc
+.pytest_cache/
 .idea/
 .vscode/
-gradcam_result.png
+gradcam_*.png
+outputs/
