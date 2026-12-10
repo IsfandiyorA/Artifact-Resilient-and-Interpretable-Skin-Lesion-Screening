@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 import uvicorn
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -112,6 +113,13 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="SkinLesionAI", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
@@ -246,4 +254,6 @@ async def analyze_lesion(file: UploadFile = File(...)):
 
 
 if __name__ == "__main__":
-    uvicorn.run("web_app:app", host="127.0.0.1", port=8000, reload=False)
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("web_app:app", host=host, port=port, reload=False)

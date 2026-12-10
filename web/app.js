@@ -57,6 +57,9 @@
   let isUploading = false;
   let comparePercent = 50;
 
+  const API_BASE = (window.SKINLESIONAI_API_URL || "").replace(/\/+$/, "");
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
   // --- Theme Persistence ---
   const savedTheme = localStorage.getItem("skinlesionai-theme");
   if (savedTheme === "light" || savedTheme === "dark") {
@@ -71,7 +74,7 @@
   // --- Health Check ---
   async function checkHealth() {
     try {
-      const res = await fetch("/api/health");
+      const res = await fetch(apiUrl("/api/health"));
       if (!res.ok) throw new Error("Health check failed");
       const data = await res.json();
       if (data.status === "ok") {
@@ -82,7 +85,7 @@
         statusText.textContent = "Loading Model...";
       }
     } catch {
-      statusText.textContent = "Server Offline";
+      statusText.textContent = API_BASE ? "Backend Waking / Offline" : "Connect Backend API";
     }
   }
   checkHealth();
@@ -121,7 +124,7 @@
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/analyze", {
+      const res = await fetch(apiUrl("/api/analyze"), {
         method: "POST",
         body: formData,
       });
