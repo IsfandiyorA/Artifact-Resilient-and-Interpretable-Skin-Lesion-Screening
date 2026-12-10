@@ -7,7 +7,6 @@ scikit-learn>=1.6.0,<2.0
 pillow>=11.0.0,<14.0
 matplotlib>=3.9.0,<4.0
 grad-cam>=1.5.5,<2.0
-streamlit>=1.45.0,<2.0
 fastapi>=0.115.0,<1.0
 uvicorn>=0.30.0,<1.0
 python-multipart>=0.0.9,<1.0
