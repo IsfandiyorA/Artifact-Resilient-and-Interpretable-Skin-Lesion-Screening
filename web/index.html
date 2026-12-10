@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkinLesionAI — Dermoscopic Screening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="2.2" opacity="0.9"/>
+            <circle cx="16" cy="16" r="6.5" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.5"/>
+            <circle cx="16" cy="16" r="2.5" fill="currentColor"/>
+            <path d="M16 2V6M16 26V30M2 16H6M26 16H30" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">SkinLesionAI</span>
+          <span class="brand-tag">Dermoscopic Screening</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pill" id="statusPill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle Light / Dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero / Upload Stage -->
+    <section class="hero-stage" id="uploadStage">
+      <div class="hero-copy">
+        <div class="eyebrow">Artifact-Resilient &amp; Interpretable AI</div>
+        <h1>Automated Dermoscopic<br />Skin Lesion Screening</h1>
+        <p class="subtitle">
+          Upload a dermoscopic skin lesion image. The model checks image quality, removes hair artifacts,
+          estimates malignancy risk (mel/bcc), and highlights the regions driving its prediction.
+        </p>
+      </div>
+
+      <div class="upload-card" id="dropzone" tabindex="0" role="button" aria-label="Upload dermoscopic image">
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" hidden />
+
+        <div class="upload-idle" id="uploadIdle">
+          <div class="upload-icon-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2>Drop dermoscopic image here</h2>
+          <p class="upload-hint">or <span class="link-accent">browse files</span> &bull; paste with <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+          <div class="format-badges">
+            <span>JPG</span>
+            <span>PNG</span>
+            <span>BMP</span>
+            <span>Up to 20 MB</span>
+          </div>
+        </div>
+
+        <div class="upload-scanning hidden" id="uploadScanning">
+          <div class="scan-frame">
+            <img id="scanPreview" alt="Scanning preview" />
+            <div class="scan-beam"></div>
+          </div>
+          <div class="scan-status">
+            <div class="spinner"></div>
+            <div>
+              <strong>Analyzing lesion...</strong>
+              <span>Checking quality, removing hair artifacts &amp; generating attention map</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="error-banner hidden" id="errorBanner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="errorText"></span>
+      </div>
+    </section>
+
+    <!-- Results Workspace -->
+    <section class="results-stage hidden" id="resultsStage">
+      <div class="results-toolbar">
+        <button class="btn btn-secondary" id="resetBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          Analyze Another Image
+        </button>
+        <button class="btn btn-primary" id="downloadReportBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download Report PNG
+        </button>
+      </div>
+
+      <!-- Quality Notice -->
+      <div class="quality-banner hidden" id="qualityBanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <div id="qualityText"></div>
+      </div>
+
+      <!-- Risk Assessment Card -->
+      <div class="risk-card" id="riskCard" data-risk="low">
+        <div class="gauge-wrap">
+          <svg class="risk-gauge" viewBox="0 0 160 160" aria-hidden="true">
+            <circle class="gauge-track" cx="80" cy="80" r="64" />
+            <circle class="gauge-progress" id="gaugeArc" cx="80" cy="80" r="64" />
+            <line class="gauge-threshold-tick" id="thresholdTick" x1="80" y1="10" x2="80" y2="24" />
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-value" id="gaugeValue">0.0%</span>
+            <span class="gauge-label">Risk Score</span>
+          </div>
+        </div>
+
+        <div class="risk-details">
+          <div class="risk-badge" id="riskBadge">Low Risk</div>
+          <h2 class="risk-title" id="verdictTitle">Low Risk</h2>
+          <p class="risk-message" id="verdictMessage"></p>
+
+          <div class="risk-meter">
+            <div class="risk-meter-track">
+              <div class="risk-meter-fill" id="riskMeterFill"></div>
+              <div class="risk-meter-marker" id="riskMeterMarker" title="Decision threshold"></div>
+            </div>
+            <div class="risk-meter-labels">
+              <span>0%</span>
+              <span id="thresholdLabel">Threshold: 29%</span>
+              <span>100%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Inspection Workspace -->
+      <div class="viewer-card">
+        <div class="viewer-header">
+          <div>
+            <h3>Visual Inspection</h3>
+            <p class="viewer-caption" id="camCaption"></p>
+          </div>
+          <div class="segmented-control" role="tablist" aria-label="Visualization mode">
+            <button class="seg-btn active" data-mode="split" type="button" role="tab" aria-selected="true">Side-by-Side</button>
+            <button class="seg-btn" data-mode="compare" type="button" role="tab" aria-selected="false">Compare Slider</button>
+            <button class="seg-btn" data-mode="blend" type="button" role="tab" aria-selected="false">Heatmap Blend</button>
+          </div>
+        </div>
+
+        <!-- Mode 1: Side-by-Side -->
+        <div class="view-pane" id="paneSplit">
+          <div class="split-grid">
+            <figure class="image-frame">
+              <div class="frame-label">Uploaded Image</div>
+              <img id="imgOriginal" alt="Uploaded dermoscopic image" />
+            </figure>
+            <figure class="image-frame">
+              <div class="frame-label">Model Attention Map</div>
+              <img id="imgOverlay" alt="Model attention heatmap overlay" />
+            </figure>
+          </div>
+        </div>
+
+        <!-- Mode 2: Interactive Curtain Comparison Slider -->
+        <div class="view-pane hidden" id="paneCompare">
+          <div class="compare-stage" id="compareStage">
+            <img class="compare-img" id="compareBase" alt="Preprocessed lesion" draggable="false" />
+            <div class="compare-top-wrap" id="compareTopWrap">
+              <img class="compare-img" id="compareOverlay" alt="Attention overlay" draggable="false" />
+            </div>
+            <div class="compare-handle" id="compareHandle" role="slider" aria-label="Before and after comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+              <div class="compare-line"></div>
+              <div class="compare-knob">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+            <span class="compare-tag tag-left">Attention Map</span>
+            <span class="compare-tag tag-right">Cleaned Lesion</span>
+          </div>
+        </div>
+
+        <!-- Mode 3: Live Opacity Blend -->
+        <div class="view-pane hidden" id="paneBlend">
+          <div class="blend-stage">
+            <div class="blend-frame">
+              <img id="blendBase" alt="Cleaned lesion" />
+              <img id="blendHeatmap" class="blend-heatmap" alt="Heatmap layer" />
+            </div>
+            <div class="blend-control">
+              <label for="opacityRange">Heatmap Intensity</label>
+              <input type="range" id="opacityRange" min="0" max="85" value="50" />
+              <span id="opacityValue">50%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      <strong>Disclaimer:</strong> SkinLesionAI is a research tool for preliminary dermoscopic screening.
+      It does not replace an in-person consultation with a dermatologist and does not provide a medical diagnosis.
+    </p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
